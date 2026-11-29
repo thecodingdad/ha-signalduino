@@ -8,5 +8,5 @@
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/thecodingdad/ha-signalduino/issues",
   "requirements": ["pyserial-asyncio-fast>=0.13"],
-  "version": "1.0.0"
+  "version": "1.0.1"
 }

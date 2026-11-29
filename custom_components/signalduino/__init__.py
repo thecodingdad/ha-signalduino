@@ -67,16 +67,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = hub
 
-    # Register the hub device in the device registry
-    device_registry = dr.async_get(hass)
-    device_registry.async_get_or_create(
-        config_entry_id=entry.entry_id,
-        identifiers={(DOMAIN, entry.entry_id)},
-        name="SIGNALduino",
-        manufacturer="SIGNALduino",
-        model="CC1101" if hub.protocol.has_cc1101 else "USB",
-        sw_version=hub.protocol.firmware_version,
+    # Register the hub device before the platforms so child devices can link to it
+    hub_device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, **hub.device_info
     )
+    hub.device_id = hub_device.id
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
@@ -230,6 +225,7 @@ class SIGNALduinoHub:
             port=entry.data[CONF_SERIAL_PORT],
         )
         self.store = SIGNALduinoStore(hass, entry.entry_id)
+        self.device_id: str | None = None
         self._cover_entities: dict[str, SomfyCover] = {}
         self._add_entities_callback: AddEntitiesCallback | None = None
 

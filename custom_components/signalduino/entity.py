@@ -15,6 +15,10 @@ if TYPE_CHECKING:
     from . import SIGNALduinoHub
     from .somfy import SomfyDevice
 
+# HA 2026.8 replaced the identifier based `via_device` (removed in 2027.8)
+# with the device registry id based `via_device_id`.
+VIA_DEVICE_ID_SUPPORTED = "via_device_id" in DeviceInfo.__annotations__
+
 
 class SIGNALduinoEntity(Entity):
     """Base entity for SIGNALduino SOMFY devices."""
@@ -30,14 +34,18 @@ class SIGNALduinoEntity(Entity):
     @property
     def device_info(self) -> DeviceInfo:
         """Return device info linking to the SOMFY child device."""
-        return DeviceInfo(
+        info = DeviceInfo(
             identifiers={(DOMAIN, f"{self._hub.entry_id}_{self._device.address}")},
             name=self._device.name,
             manufacturer="Somfy",
             model=self._device.model,
             serial_number=self._device.address,
-            via_device=(DOMAIN, self._hub.entry_id),
         )
+        if not VIA_DEVICE_ID_SUPPORTED:
+            info["via_device"] = (DOMAIN, self._hub.entry_id)  # type: ignore[typeddict-unknown-key]
+        elif self._hub.device_id is not None:
+            info["via_device_id"] = self._hub.device_id
+        return info
 
     @property
     def available(self) -> bool:
